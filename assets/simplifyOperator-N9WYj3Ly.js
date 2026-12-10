@@ -1,1 +1,0 @@
-import"./apiConverter-DUZaHTdE.js";import"./operatorSimplify-D-vZFKa8.js";export{a as execute,r as executeMany,t as isSimple,i as supportsCurves}from"./simplifyOperator-Cnv8vP_M.js";

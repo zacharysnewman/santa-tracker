@@ -1,0 +1,1 @@
+import"./units-BE0NZgf8.js";export{r as execute,t as isLoaded,i as load,a as supportsCurves}from"./geodeticAreaOperator-B2yFrLmm.js";

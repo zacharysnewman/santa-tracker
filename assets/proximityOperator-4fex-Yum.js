@@ -1,0 +1,1 @@
+import"./units-BE0NZgf8.js";import"./OperatorProximity-CwMFupBV.js";import"./apiConverter-FwauVS34.js";export{t as getNearestCoordinate,r as getNearestVertex,i as getNearestVertices,a as supportsCurves}from"./proximityOperator-BsqZjSD_.js";
