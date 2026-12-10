@@ -118,7 +118,9 @@ export const startFollow = (view: __esri.SceneView, getRoute: () => Route): (() 
   const dispose = reaction(
     () => [state.followSanta, Boolean(tracker.snapshot?.snapped)],
     ([on]) => (on ? begin() : stopLoop()),
-    { fireImmediately: true }
+    // Compare by value: the array is new on every tracker update, and comparing it by identity restarted the fly-in
+    // about once a second, so the camera eased in and out toward Santa and the per-frame chase never took over.
+    { fireImmediately: true, equals: (a, b) => a[0] === b[0] && a[1] === b[1] }
   );
   const gestures = (['drag', 'mouse-wheel', 'key-down'] as const).map((type) => view.on(type, stopFollow));
   const interacting = view.watch('interacting', (now: boolean) => now && stopFollow());

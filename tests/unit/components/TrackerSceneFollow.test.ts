@@ -4,12 +4,19 @@ vi.mock('@arcgis/core/Camera', () => ({ default: class Camera {} }));
 vi.mock('../../../src/stores/glide', () => ({
   smoothedSleigh: vi.fn(),
   smoothedChainage: vi.fn(),
-  smoothedChainageAhead: vi.fn()
+  smoothedChainageAhead: vi.fn(() => 100)
 }));
 vi.mock('@arcgis/core/geometry/Point', () => ({ default: class Point {} }));
-vi.mock('../../../src/components/TrackerMap/layers', () => ({ routeHeading: vi.fn() }));
+vi.mock('../../../src/components/TrackerMap/layers', () => ({
+  routeHeading: vi.fn(() => 0),
+  santaModelRequested: () => false
+}));
 
-import { easeHeading, groundDistance, unwrapHeading } from '../../../src/components/TrackerScene/follow';
+import { easeHeading, groundDistance, startFollow, unwrapHeading } from '../../../src/components/TrackerScene/follow';
+import state from '../../../src/stores/state';
+import tracker from '../../../src/stores/tracker';
+import type { TrackerSnapshot } from '../../../src/eta/tracker';
+import type { Route } from '../../../src/eta/route';
 
 describe('unwrapHeading', () => {
   it('returns the target when it is already nearby', () => {
@@ -51,5 +58,34 @@ describe('groundDistance', () => {
   it('shrinks east-west distances by the cosine of the latitude', () => {
     const d = groundDistance({ latitude: 60, longitude: 0 }, { lat: 60, lon: 0.001 });
     expect(d).toBeCloseTo(55.7, 0);
+  });
+});
+
+describe('startFollow', () => {
+  it('flies in once when follow starts, not again at every tracker update', () => {
+    const goTo = vi.fn(() => new Promise(() => undefined));
+    const handle = { remove: () => undefined };
+    const view = {
+      ready: true,
+      camera: { heading: 0, position: { latitude: 0, longitude: 0, z: 100 } },
+      goTo,
+      on: () => handle,
+      watch: () => handle
+    } as unknown as __esri.SceneView;
+    const route = { lonLatAt: () => ({ lon: 0, lat: 0 }) } as unknown as Route;
+    const setSnapshot = (m: number) =>
+      (tracker as unknown as { setSnapshot: (s: TrackerSnapshot) => void }).setSnapshot({
+        m,
+        mHigh: m,
+        snapped: { lon: 0, lat: 0 }
+      } as TrackerSnapshot);
+    setSnapshot(0);
+    state.setFollowSanta(true);
+    const stop = startFollow(view, () => route);
+    expect(goTo).toHaveBeenCalledTimes(1);
+    for (let m = 60; m <= 300; m += 60) setSnapshot(m);
+    expect(goTo).toHaveBeenCalledTimes(1);
+    stop();
+    state.setFollowSanta(false);
   });
 });
