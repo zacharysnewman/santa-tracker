@@ -5,6 +5,7 @@ import state from '../../stores/state';
 import tracker from '../../stores/tracker';
 import { smoothedSleigh } from '../../stores/glide';
 import { routeHeading, santaModelRequested } from '../TrackerMap/layers';
+import { createGroundTracker } from './ground';
 import type { Route } from '../../eta/route';
 
 /** Looks ahead along the route from behind and above, rather than straight down. */
@@ -19,6 +20,8 @@ const FLY_IN_MS = 1500;
 const HEADING_TAU_MS = 1500;
 /** The camera looks this far (meters) each side of the sleigh to pick its heading, so it ignores small wiggles. */
 const CAMERA_HEADING_SPAN_M = 60;
+/** Time constant of the height smoothing, so the camera rides over hills instead of jolting at each elevation sample. */
+const GROUND_TAU_MS = 1000;
 const M_PER_DEG = 111320;
 
 /** The heading equivalent to `target` that is nearest `current`, so the camera never spins the long way past north. */
@@ -29,15 +32,21 @@ export const unwrapHeading = (current: number, target: number) =>
 export const easeHeading = (current: number, target: number, dtMs: number) =>
   current + (unwrapHeading(current, target) - current) * (1 - Math.exp(-dtMs / HEADING_TAU_MS));
 
+/** Moves `current` toward `target` by an exponential step for `dtMs`. */
+export const easeGround = (current: number, target: number, dtMs: number) =>
+  current + (target - current) * (1 - Math.exp(-dtMs / GROUND_TAU_MS));
+
 /**
  * Keeps the 3D camera on the sleigh, facing its direction of travel, while `state.followSanta` is on. Switching it on
  * flies the camera in once; after that the camera pose is set every frame from the smoothed sleigh position, so it
- * glides instead of restarting an animation at each tracker update. Any viewer gesture turns follow off. Returns a
- * disposer.
+ * glides instead of restarting an animation at each tracker update. The camera holds its height above the ground under
+ * the sleigh, not a fixed altitude, so climbing or descending a hill neither drops it toward the ground nor lets the
+ * sleigh drift up or down the screen. Any viewer gesture turns follow off. Returns a disposer.
  */
 export const startFollow = (view: __esri.SceneView, getRoute: () => Route): (() => void) => {
   let frame = 0;
   let run = 0;
+  let groundUnder = createGroundTracker(view);
 
   const stopLoop = () => {
     run++;
@@ -47,14 +56,17 @@ export const startFollow = (view: __esri.SceneView, getRoute: () => Route): (() 
   const chase = (token: number) => {
     const first = smoothedSleigh(performance.now());
     if (!first) return;
-    // Hold whatever distance the fly-in settled at, as a ground offset behind the sleigh plus a height.
+    // Hold whatever distance the fly-in settled at, as a ground offset behind the sleigh plus a height above the
+    // ground under him. Until the first elevation answer arrives the altitude stays where the fly-in left it.
     const cam = view.camera;
     const cosLat = Math.cos((first.lat * Math.PI) / 180);
     const back = Math.hypot(
       (cam.position.latitude! - first.lat) * M_PER_DEG,
       (cam.position.longitude! - first.lon) * M_PER_DEG * cosLat
     );
-    const z = cam.position.z!;
+    let z = cam.position.z!;
+    let height: number | undefined;
+    let ground: number | undefined;
     let heading = cam.heading;
     let last = performance.now();
     const step = (now: number) => {
@@ -62,7 +74,16 @@ export const startFollow = (view: __esri.SceneView, getRoute: () => Route): (() 
       const pos = smoothedSleigh(now);
       const snap = tracker.snapshot;
       if (pos && snap) {
-        heading = easeHeading(heading, routeHeading(getRoute(), snap.mHigh, CAMERA_HEADING_SPAN_M), now - last);
+        const dt = now - last;
+        heading = easeHeading(heading, routeHeading(getRoute(), snap.mHigh, CAMERA_HEADING_SPAN_M), dt);
+        const sampled = groundUnder.at(pos.lon, pos.lat, now);
+        if (sampled !== undefined) {
+          if (ground === undefined || height === undefined) {
+            ground = sampled;
+            height = z - sampled;
+          } else ground = easeGround(ground, sampled, dt);
+          z = ground + height;
+        }
         const rad = (heading * Math.PI) / 180;
         view.camera = new Camera({
           position: new Point({
@@ -86,6 +107,10 @@ export const startFollow = (view: __esri.SceneView, getRoute: () => Route): (() 
     const snap = tracker.snapshot;
     const pos = smoothedSleigh(performance.now());
     if (!state.followSanta || !view.ready || !snap?.snapped || !pos) return;
+    // A fresh tracker, so a stale answer from an earlier session can't set the height; asked now so its first answer is
+    // usually in by the time the fly-in ends.
+    groundUnder = createGroundTracker(view);
+    groundUnder.at(pos.lon, pos.lat, performance.now());
     view
       .goTo(
         {
