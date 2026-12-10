@@ -1,1 +1,0 @@
-import{t as e}from"./request-c2_l716V.js";async function t(t,n){return(await e(t,{responseType:`image`,...n})).data}export{t};

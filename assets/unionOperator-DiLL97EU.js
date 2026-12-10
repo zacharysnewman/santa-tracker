@@ -1,0 +1,1 @@
+import"./apiConverter-BUrDGNOr.js";import"./operatorUnion-tHvIu1by.js";export{i as execute,r as executeMany,t as supportsCurves}from"./unionOperator-DYMwvUbo.js";

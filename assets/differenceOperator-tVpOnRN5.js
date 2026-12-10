@@ -1,0 +1,1 @@
+import"./apiConverter-BUrDGNOr.js";export{r as execute,i as executeMany,t as supportsCurves}from"./differenceOperator-Djgmm5a3.js";
