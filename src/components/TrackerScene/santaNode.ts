@@ -2,9 +2,8 @@ import RenderNode from '@arcgis/core/views/3d/webgl/RenderNode';
 import SpatialReference from '@arcgis/core/geometry/SpatialReference';
 import Point from '@arcgis/core/geometry/Point';
 import { renderCoordinateTransformAt } from '@arcgis/core/views/3d/webgl';
-import tracker from '../../stores/tracker';
 import readiness from '../../stores/readiness';
-import { smoothedSleigh } from '../../stores/glide';
+import { smoothedChainage, smoothedSleigh } from '../../stores/glide';
 import { routeHeading, santaModelRequested, markSantaModelFailed } from '../TrackerMap/layers';
 import { easeHeading } from './follow';
 import type { Route } from '../../eta/route';
@@ -168,8 +167,8 @@ export const startSantaNode = (view: __esri.SceneView, getRoute: () => Route): (
     }
     const now = performance.now();
     const pos = smoothedSleigh(now);
-    const snap = tracker.snapshot;
-    if (!pos || !snap) return input;
+    const m = smoothedChainage(now);
+    if (!pos || m === undefined) return input;
 
     if (!groundPending && now - groundAt > 500) {
       groundAt = now;
@@ -190,7 +189,7 @@ export const startSantaNode = (view: __esri.SceneView, getRoute: () => Route): (
         .finally(() => (groundPending = false));
     }
     if (!groundKnown) return input;
-    heading = easeHeading(heading, routeHeading(getRoute(), snap.mHigh), now - lastHeadingAt);
+    heading = easeHeading(heading, routeHeading(getRoute(), m), now - lastHeadingAt);
     lastHeadingAt = now;
 
     const { three, renderer, scene, camera, group, sun, ambient, mixer, gestures, walkUpper } = ready;

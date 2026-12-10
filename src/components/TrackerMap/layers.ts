@@ -10,7 +10,7 @@ import Polygon from '@arcgis/core/geometry/Polygon';
 import { reaction } from 'mobx';
 import { FIRCREST_BOUNDARY } from '../../data/fircrestBoundary';
 import tracker from '../../stores/tracker';
-import { smoothedSleigh } from '../../stores/glide';
+import { smoothedChainage, smoothedSleigh } from '../../stores/glide';
 import state from '../../stores/state';
 import { SCHEDULE } from '../../data/schedule';
 import type { NightRoute } from '../../utils/addressLookup';
@@ -339,20 +339,24 @@ export const buildNightsContent = (nights: NightLayerInput[], mode: ViewMode, li
     paintSegments(night, snap.mHigh, isShown(active as string));
     sleigh.visible = Boolean(snap.snapped);
     if (pointer) pointer.visible = sleigh.visible;
-    if (mode === '3d') {
-      const next = routeHeading(night.route, snap.mHigh);
+  };
+  /** Moves the sleigh (and pointer) along the smoothed path; runs every frame while live. */
+  const moveSleigh = () => {
+    if (!sleigh.visible) return;
+    const now = performance.now();
+    const pos = smoothedSleigh(now);
+    if (!pos) return;
+    const route = active ? progress.get(active)?.route : undefined;
+    const m = smoothedChainage(now);
+    if (mode === '3d' && route && m !== undefined) {
+      // Turned from where the sleigh is drawn, not the newest fix, so it turns as it reaches a bend.
+      const next = routeHeading(route, m);
       // Replacing the symbol re-uploads it to the GPU, so only do it when the turn is visible.
       if (heading === undefined || headingDelta(heading, next) >= HEADING_STEP_DEG) {
         heading = next;
         sleigh.symbol = sleighSymbol(mode, next) as unknown as typeof sleigh.symbol;
       }
     }
-  };
-  /** Moves the sleigh (and pointer) along the smoothed path; runs every frame while live. */
-  const moveSleigh = () => {
-    if (!sleigh.visible) return;
-    const pos = smoothedSleigh(performance.now());
-    if (!pos) return;
     sleigh.geometry = toPoint(pos, mode === '3d' ? SLEIGH_HEIGHT_M / 2 : undefined);
     if (pointer) pointer.geometry = toPoint(pos, SLEIGH_HEIGHT_M);
   };

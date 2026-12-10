@@ -28,7 +28,10 @@ describe('smoothedSleigh', () => {
     expect(smoothedSleigh(1000)).toEqual(held);
     expect(smoothedSleigh(5000)).toEqual(held);
     state.setSantaPaused(false);
-    expect(smoothedSleigh(9000)?.lon).toBeCloseTo(20);
+    // Released, he carries on from the newest position; with no further updates he coasts at most ~1.5 updates on.
+    const lon = smoothedSleigh(9000)!.lon;
+    expect(lon).toBeGreaterThanOrEqual(20);
+    expect(lon).toBeLessThanOrEqual(50);
   });
 
   it('follows the route through a bend instead of cutting the corner', () => {
@@ -40,10 +43,26 @@ describe('smoothedSleigh', () => {
     smoothedSleigh(30_000);
     snapshot.m = 120;
     smoothedSleigh(31_000);
-    // Halfway through the glide Santa is at chainage 100: on the corner, not on the chord between the two points.
-    expect(smoothedSleigh(31_500)).toEqual({ lon: 100, lat: 0 });
+    // Every drawn point is on one of the two legs, never on the chord between them.
+    for (const t of [31_200, 31_500, 31_800, 32_000]) {
+      const p = smoothedSleigh(t)!;
+      expect(p.lon === 100 || p.lat === 0).toBe(true);
+    }
   });
 });
+
+/** Feeds `steps` (meters per update) one update per `everyMs`, sampling the drawn chainage every 50 ms. */
+const run = (g: Glide, steps: number[], everyMs = 1000) => {
+  const drawn: { t: number; m: number }[] = [];
+  let m = 0;
+  g.push(0, 0, 0);
+  for (let i = 0; i < steps.length; i++) {
+    for (let t = i * everyMs; t < (i + 1) * everyMs; t += 50) drawn.push({ t, m: g.at(t)! });
+    m += steps[i];
+    g.push(m, (i + 1) * everyMs, i + 1);
+  }
+  return { drawn, last: m };
+};
 
 describe('Glide', () => {
   it('shows the first chainage immediately', () => {
@@ -52,22 +71,55 @@ describe('Glide', () => {
     expect(g.at(0)).toBe(50);
   });
 
-  it('moves steadily toward a new chainage over the update interval', () => {
+  it('keeps up with a steady sleigh instead of trailing one update behind', () => {
     const g = new Glide();
-    g.push(0, 0);
-    g.push(20, 1000);
-    expect(g.at(1000)).toBeCloseTo(0);
-    expect(g.at(1500)).toBeCloseTo(10);
-    expect(g.at(2000)).toBeCloseTo(20);
-    expect(g.at(5000)).toBeCloseTo(20);
+    const { last } = run(g, Array(10).fill(60));
+    // Half an update after the newest fix he is already past it, at his true position, not 60 m back.
+    expect(g.at(10_500)).toBeGreaterThan(last + 25);
+    expect(g.at(10_500)).toBeLessThan(last + 35);
   });
 
-  it('continues from where it is when a new chainage arrives mid-glide', () => {
+  it('moves at an even pace once settled, with no fast-slow pulse per update', () => {
     const g = new Glide();
-    g.push(0, 0);
-    g.push(20, 1000);
-    g.push(40, 1500);
-    expect(g.at(1500)).toBeCloseTo(10);
+    const { drawn } = run(g, Array(12).fill(60));
+    const speeds = drawn
+      .filter((d) => d.t >= 6000)
+      .slice(1)
+      .map((d, i, a) => (i === 0 ? undefined : (d.m - a[i - 1].m) / 50))
+      .filter((v): v is number => v !== undefined);
+    for (const v of speeds) expect(v).toBeCloseTo(0.06, 2);
+  });
+
+  it('evens out batches that alternate between short and long hops', () => {
+    const g = new Glide();
+    const { drawn } = run(
+      g,
+      Array(16)
+        .fill(0)
+        .map((_, i) => (i % 2 ? 90 : 60))
+    );
+    const late = drawn.filter((d) => d.t >= 8000);
+    const speeds = late.slice(1).map((d, i) => (d.m - late[i].m) / 50);
+    // The real pace is 75 m/s; the old glide swung between 60 and 90 every second.
+    for (const v of speeds) {
+      expect(v).toBeGreaterThan(0.06);
+      expect(v).toBeLessThan(0.09);
+    }
+  });
+
+  it('never moves backwards when Santa stops, and only overshoots a little', () => {
+    const g = new Glide();
+    const { drawn, last } = run(g, [...Array(6).fill(60), 0, 0, 0, 0]);
+    for (let i = 1; i < drawn.length; i++) expect(drawn[i].m).toBeGreaterThanOrEqual(drawn[i - 1].m - 1e-9);
+    expect(g.at(20_000)).toBeLessThan(last + 100);
+  });
+
+  it('holds still on updates that report no movement', () => {
+    const g = new Glide();
+    run(g, Array(5).fill(60));
+    const before = g.at(5000)!;
+    g.push(300, 6000, 99);
+    expect(g.at(20_000)).toBeCloseTo(Math.max(before, g.at(6000)!));
   });
 
   it('jumps instead of gliding across large gaps', () => {

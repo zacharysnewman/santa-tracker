@@ -3,7 +3,7 @@ import Point from '@arcgis/core/geometry/Point';
 import { reaction } from 'mobx';
 import state from '../../stores/state';
 import tracker from '../../stores/tracker';
-import { smoothedSleigh } from '../../stores/glide';
+import { smoothedChainage, smoothedSleigh } from '../../stores/glide';
 import { routeHeading, santaModelRequested } from '../TrackerMap/layers';
 import type { Route } from '../../eta/route';
 
@@ -59,10 +59,12 @@ export const startFollow = (view: __esri.SceneView, getRoute: () => Route): (() 
     let last = performance.now();
     const step = (now: number) => {
       if (token !== run || !state.followSanta) return;
+      // Heading comes from where Santa is drawn, every frame, so the easing chases a smoothly moving target instead
+      // of one that jumps at each tracker update (which made turns pulse fast-slow once a second).
+      const m = smoothedChainage(now);
       const pos = smoothedSleigh(now);
-      const snap = tracker.snapshot;
-      if (pos && snap) {
-        heading = easeHeading(heading, routeHeading(getRoute(), snap.mHigh, CAMERA_HEADING_SPAN_M), now - last);
+      if (pos && m !== undefined) {
+        heading = easeHeading(heading, routeHeading(getRoute(), m, CAMERA_HEADING_SPAN_M), now - last);
         const rad = (heading * Math.PI) / 180;
         view.camera = new Camera({
           position: new Point({
@@ -90,7 +92,10 @@ export const startFollow = (view: __esri.SceneView, getRoute: () => Route): (() 
       .goTo(
         {
           target: new Point({ longitude: pos.lon, latitude: pos.lat }),
-          heading: unwrapHeading(view.camera.heading, routeHeading(getRoute(), snap.mHigh)),
+          heading: unwrapHeading(
+            view.camera.heading,
+            routeHeading(getRoute(), smoothedChainage(performance.now()) ?? snap.mHigh)
+          ),
           tilt: CHASE_TILT,
           scale: santaModelRequested() ? FOLLOW_SCALE_SANTA : FOLLOW_SCALE
         },

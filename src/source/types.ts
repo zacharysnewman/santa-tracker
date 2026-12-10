@@ -14,4 +14,6 @@ export interface SourceHandlers {
 export interface PositionSource {
   start(handlers: SourceHandlers): void;
   stop(): void;
+  /** Chainage implied by the source's own clock at `now`, for sources that compute rather than measure position. */
+  chainageAt?(now: number): number | undefined;
 }

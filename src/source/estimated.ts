@@ -61,6 +61,10 @@ export class EstimatedSource implements PositionSource {
     this.handlers = undefined;
   }
 
+  chainageAt(now: number): number | undefined {
+    return now < this.params.startedAt ? undefined : estimatedChainage(this.route, this.params, now);
+  }
+
   private emit(kind: 'history' | 'live' = 'live'): void {
     if (!this.handlers) return;
     const t = this.now();
