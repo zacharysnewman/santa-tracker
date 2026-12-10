@@ -1,1 +1,0 @@
-import"./SpatialReference-CdrMMIHY.js";import"./apiConverter-CAwmiAWS.js";export{t as accelerateGeometry,r as execute,n as supportsCurves}from"./containsOperator-0gXA50-p.js";
