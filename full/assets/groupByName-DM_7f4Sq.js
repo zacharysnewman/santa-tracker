@@ -1,0 +1,1 @@
+import"./esm-CeSTGF_M.js";import{timeZones as e}from"./time-zones-ZShA5xHR.js";async function t(){return e.sort().map(e=>({label:e}))}export{t as groupByName};

@@ -1,0 +1,1 @@
+import"./apiConverter-DSiXEHrf.js";export{r as execute,i as executeMany,t as supportsCurves}from"./differenceOperator-Dn6decLR.js";

@@ -1,0 +1,1 @@
+import{n as e,r as t}from"./esm-CeSTGF_M.js";var n=`Global`;function r(e){return t(e).countries.length===0}function i(e){if(r(e))return n;let t=e.indexOf(`/`);return t===-1?e:e.slice(0,t)}function a(t){return e(t)?.id??t}export{i as extractRegion,a as getCountry,n as global};

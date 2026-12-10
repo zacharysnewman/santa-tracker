@@ -1,0 +1,1 @@
+import{r as e}from"./tslib.es6-qUHyP9zl.js";import{n as t}from"./decorators-DtLSRdng.js";import{t as n}from"./FeatureLikeLayerView2D-CCuXL2V4.js";import{t as r}from"./GeoJSONLayerView-Ty-JxW40.js";var i=class extends n(r){};i=e([t(`esri.views.2d.layers.GeoJSONLayerView2D`)],i);var a=i;export{a as default};

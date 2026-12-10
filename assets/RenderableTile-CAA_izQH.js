@@ -1,0 +1,1 @@
+import{ut as e}from"./index-16YUKN1E.js";import{t}from"./TiledDisplayObject-5kAlk1qG.js";var n=class extends t{_createTransforms(){return{displayViewScreenMat3:e(),tileMat3:e()}}};export{n as t};
