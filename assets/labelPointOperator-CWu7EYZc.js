@@ -1,0 +1,1 @@
+import"./apiConverter-CAwmiAWS.js";export{r as execute,i as executeMany,n as supportsCurves}from"./labelPointOperator-CORg0QFf.js";
