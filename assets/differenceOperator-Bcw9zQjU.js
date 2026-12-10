@@ -1,0 +1,1 @@
+import"./apiConverter-DUZaHTdE.js";export{r as execute,i as executeMany,t as supportsCurves}from"./differenceOperator-HTf83TYg.js";

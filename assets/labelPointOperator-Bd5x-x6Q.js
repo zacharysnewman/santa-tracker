@@ -1,1 +1,0 @@
-import"./apiConverter-Clgtt290.js";export{r as execute,i as executeMany,n as supportsCurves}from"./labelPointOperator-DaqOK3CB.js";

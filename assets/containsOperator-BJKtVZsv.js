@@ -1,0 +1,1 @@
+import{ut as e}from"./SpatialReference-CdrMMIHY.js";import{o as t,r as n}from"./jsonConverter-BRklF2P1.js";var r=new e;function i(e,i){let a=t(e);return r.execute(a.getGeometry(),n(i),a.getSpatialReference(),null)}export{i as execute};

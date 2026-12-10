@@ -1,0 +1,1 @@
+import{n as e,o as t,s as n}from"./spatialReferenceUtils-B4K1CWL_.js";import{J as r,z as i}from"./units-BQqwdIKM.js";import{o as a,t as o}from"./spatialReferenceEllipsoidUtils-kw2PuvdL.js";function s(s){return r(s)?n(s)||t(s)||e(s)||i(s)?o:s:a(s)}export{s as t};

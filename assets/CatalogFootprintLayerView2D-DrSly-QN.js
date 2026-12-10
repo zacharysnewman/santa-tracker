@@ -1,1 +1,0 @@
-import{r as e}from"./tslib.es6-qUHyP9zl.js";import{n as t}from"./decorators-DtLSRdng.js";import{t as n}from"./FeatureLikeLayerView2D-57TfIzmt.js";import{t as r}from"./CatalogFootprintLayerView-DA8vbb9G.js";var i=class extends n(r){};i=e([t(`esri.views.2d.layers.CatalogFootprintLayerView2D`)],i);var a=i;export{a as default};
