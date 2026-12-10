@@ -1,1 +1,0 @@
-import{n as e}from"./utils-D3DMR5cz.js";import{t}from"./FeatureSet-j-90-8Gw.js";import{t as n}from"./Query-0xzKraws.js";import{a as r}from"./query-DYBtBASR.js";async function i(e,n,r,i){let o=await a(e,n,r,i);return t.fromJSON(o)}function a(t,i,a,o){let s=e(t),c={...a},l=n.from(i);return r(s,l,l.sourceSpatialReference,c,o)}export{i as n,a as t};

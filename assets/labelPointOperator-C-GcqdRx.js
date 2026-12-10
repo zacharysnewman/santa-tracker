@@ -1,1 +1,0 @@
-import"./apiConverter-DSiXEHrf.js";export{r as execute,i as executeMany,n as supportsCurves}from"./labelPointOperator-QGrOBdou.js";

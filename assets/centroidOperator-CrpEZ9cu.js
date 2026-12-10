@@ -1,1 +1,0 @@
-import"./apiConverter-DSiXEHrf.js";export{n as execute,t as supportsCurves}from"./centroidOperator-Ddn5iC2w.js";

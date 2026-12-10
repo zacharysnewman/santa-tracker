@@ -1,1 +1,0 @@
-import{t as e}from"./workers-BNiPZGss.js";var t=e;export{t};

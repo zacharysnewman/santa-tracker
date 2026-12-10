@@ -1,0 +1,1 @@
+import"./vec4f64-CjgU5APJ.js";import"./TriangleTechniqueConfiguration-C9b2iGd7.js";import"./oitResolution.glsl-BfAZg4-3.js";import"./ShaderBuilder-DXrQOTOa.js";import"./VertexColor.glsl-CUrwPold.js";export{d as build}from"./RenderObject-CQWfEd34.js";

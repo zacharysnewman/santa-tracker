@@ -1,1 +1,0 @@
-import"./arrayUtils-BsOR1o4f.js";import"./units-DjghNQN2.js";import"./apiConverter-DSiXEHrf.js";import"./operatorGeneralize-DvRxSi3W.js";export{i as execute,n as executeMany,r as supportsCurves}from"./generalizeOperator-C-veM6MF.js";

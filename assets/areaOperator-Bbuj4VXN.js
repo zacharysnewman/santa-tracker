@@ -1,1 +1,0 @@
-import"./units-DjghNQN2.js";import"./apiConverter-DSiXEHrf.js";export{t as execute,n as supportsCurves}from"./areaOperator-Dkfx352N.js";

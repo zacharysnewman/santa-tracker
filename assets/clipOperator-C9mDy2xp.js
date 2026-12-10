@@ -1,1 +1,0 @@
-import"./apiConverter-DSiXEHrf.js";export{i as execute,t as executeMany,r as supportsCurves}from"./clipOperator-CuksY5g1.js";
