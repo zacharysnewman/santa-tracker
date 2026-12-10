@@ -3,9 +3,10 @@ import Point from '@arcgis/core/geometry/Point';
 import { reaction } from 'mobx';
 import state from '../../stores/state';
 import tracker from '../../stores/tracker';
-import { smoothedChainage, smoothedSleigh } from '../../stores/glide';
+import { smoothedChainage, smoothedChainageAhead, smoothedSleigh } from '../../stores/glide';
 import { routeHeading, santaModelRequested } from '../TrackerMap/layers';
 import type { Route } from '../../eta/route';
+import type { LonLat } from '../../eta/geometry';
 
 /** Looks ahead along the route from behind and above, rather than straight down. */
 export const CHASE_TILT = 65;
@@ -24,6 +25,12 @@ const M_PER_DEG = 111320;
 /** The heading equivalent to `target` that is nearest `current`, so the camera never spins the long way past north. */
 export const unwrapHeading = (current: number, target: number) =>
   current + ((((target - current) % 360) + 540) % 360) - 180;
+
+/** Ground distance in meters between two lon/lat points, on a local flat approximation (fine over a few km). */
+export const groundDistance = (a: { longitude?: number | null; latitude?: number | null }, b: LonLat) => {
+  const cosLat = Math.cos((b.lat * Math.PI) / 180);
+  return Math.hypot(((a.latitude ?? b.lat) - b.lat) * M_PER_DEG, ((a.longitude ?? b.lon) - b.lon) * M_PER_DEG * cosLat);
+};
 
 /** Moves `current` toward `target` by an exponential step for `dtMs`, taking the short way round. */
 export const easeHeading = (current: number, target: number, dtMs: number) =>
@@ -44,16 +51,13 @@ export const startFollow = (view: __esri.SceneView, getRoute: () => Route): (() 
     cancelAnimationFrame(frame);
   };
 
-  const chase = (token: number) => {
-    const first = smoothedSleigh(performance.now());
-    if (!first) return;
-    // Hold whatever distance the fly-in settled at, as a ground offset behind the sleigh plus a height.
+  const chase = (token: number, aim: LonLat) => {
+    // Hold whatever distance the fly-in settled at, as a ground offset behind the sleigh plus a height. It is measured
+    // to the point the camera was flown to look at, not to where Santa is now: he keeps moving during the fly-in, and
+    // measuring to him would leave the camera aimed that far behind him for the rest of the chase.
     const cam = view.camera;
-    const cosLat = Math.cos((first.lat * Math.PI) / 180);
-    const back = Math.hypot(
-      (cam.position.latitude! - first.lat) * M_PER_DEG,
-      (cam.position.longitude! - first.lon) * M_PER_DEG * cosLat
-    );
+    const back = groundDistance(cam.position, aim);
+    const cosLat = Math.cos((aim.lat * Math.PI) / 180);
     const z = cam.position.z!;
     let heading = cam.heading;
     let last = performance.now();
@@ -86,22 +90,21 @@ export const startFollow = (view: __esri.SceneView, getRoute: () => Route): (() 
     stopLoop();
     const token = run;
     const snap = tracker.snapshot;
-    const pos = smoothedSleigh(performance.now());
-    if (!state.followSanta || !view.ready || !snap?.snapped || !pos) return;
+    // Fly to where Santa will be when the fly-in lands, so the chase picks him up there without a jump.
+    const aimM = smoothedChainageAhead(performance.now(), FLY_IN_MS);
+    if (!state.followSanta || !view.ready || !snap?.snapped || aimM === undefined) return;
+    const aim = getRoute().lonLatAt(aimM);
     view
       .goTo(
         {
-          target: new Point({ longitude: pos.lon, latitude: pos.lat }),
-          heading: unwrapHeading(
-            view.camera.heading,
-            routeHeading(getRoute(), smoothedChainage(performance.now()) ?? snap.mHigh)
-          ),
+          target: new Point({ longitude: aim.lon, latitude: aim.lat }),
+          heading: unwrapHeading(view.camera.heading, routeHeading(getRoute(), aimM)),
           tilt: CHASE_TILT,
           scale: santaModelRequested() ? FOLLOW_SCALE_SANTA : FOLLOW_SCALE
         },
         { duration: FLY_IN_MS }
       )
-      .then(() => token === run && state.followSanta && chase(token))
+      .then(() => token === run && state.followSanta && chase(token, aim))
       .catch(() => {
         /* superseded by the viewer; nothing to do */
       });

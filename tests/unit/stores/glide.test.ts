@@ -16,7 +16,7 @@ vi.mock('../../../src/stores/tracker', () => ({
   }
 }));
 
-import { Glide, smoothedSleigh } from '../../../src/stores/glide';
+import { Glide, smoothedChainageAhead, smoothedSleigh } from '../../../src/stores/glide';
 import state from '../../../src/stores/state';
 
 describe('smoothedSleigh', () => {
@@ -48,6 +48,21 @@ describe('smoothedSleigh', () => {
       const p = smoothedSleigh(t)!;
       expect(p.lon === 100 || p.lat === 0).toBe(true);
     }
+  });
+});
+
+describe('smoothedChainageAhead', () => {
+  it('looks ahead along his current pace, for aiming the follow fly-in', () => {
+    state.setSantaPaused(false);
+    snapshot.m = 5000;
+    smoothedSleigh(100_000);
+    for (let i = 1; i <= 5; i++) {
+      snapshot.m = 5000 + i * 60;
+      smoothedSleigh(100_000 + i * 1000);
+    }
+    const now = 105_000;
+    const ahead = smoothedChainageAhead(now, 1000)!;
+    expect(ahead).toBeGreaterThan(smoothedChainageAhead(now, 0)! + 40);
   });
 });
 

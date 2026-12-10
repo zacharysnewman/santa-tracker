@@ -69,9 +69,9 @@ export class TrackerStore {
     this.setSourceStatus('idle');
   }
 
-  /** Where a clock-driven source puts Santa right now, or undefined for sources that report measured fixes. */
-  clockChainage(): number | undefined {
-    return this.source?.chainageAt?.(this.now());
+  /** Where a clock-driven source puts Santa now (or `aheadMs` from now), or undefined for sources that report measured fixes. */
+  clockChainage(aheadMs = 0): number | undefined {
+    return this.source?.chainageAt?.(this.now() + aheadMs);
   }
 
   setSourceStatus(status: SourceStatus) {

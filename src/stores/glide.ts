@@ -115,6 +115,13 @@ export const smoothedChainage = (now: number): number | undefined => {
   return m;
 };
 
+/** Where Santa will be drawn `aheadMs` from now if he keeps his current pace (bounded by the glide's prediction cap). */
+export const smoothedChainageAhead = (now: number, aheadMs: number): number | undefined => {
+  const m = smoothedChainage(now);
+  if (m === undefined || state.santaPaused) return m;
+  return tracker.clockChainage?.(aheadMs) ?? glide.at(now + aheadMs);
+};
+
 /** The tracker's sleigh position smoothed for drawing at `now` (performance.now()); frozen while Santa is paused. */
 export const smoothedSleigh = (now: number): LonLat | undefined => {
   const m = smoothedChainage(now);
