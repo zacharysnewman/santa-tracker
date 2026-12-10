@@ -1,1 +1,0 @@
-import"./apiConverter-FwauVS34.js";export{i as execute,t as executeMany,r as supportsCurves}from"./clipOperator-CN5_nmVh.js";

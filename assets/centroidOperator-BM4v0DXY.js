@@ -1,1 +1,0 @@
-import"./apiConverter-FwauVS34.js";export{n as execute,t as supportsCurves}from"./centroidOperator-DMK70Pen.js";

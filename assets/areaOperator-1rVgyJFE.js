@@ -1,1 +1,0 @@
-import"./units-BE0NZgf8.js";import"./apiConverter-FwauVS34.js";export{t as execute,n as supportsCurves}from"./areaOperator-L-fFfIjg.js";

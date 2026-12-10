@@ -1,0 +1,1 @@
+import"./apiConverter-CMzy3MV4.js";export{i as execute,t as executeMany,r as supportsCurves}from"./clipOperator-BAeDta1N.js";
