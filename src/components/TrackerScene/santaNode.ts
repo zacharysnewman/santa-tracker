@@ -221,7 +221,9 @@ export const startSantaNode = (view: __esri.SceneView, getRoute: () => Route): (
     // The SDK's near/far planes span the whole globe, which wrecks depth precision for a 4.6 m model, so fit them to him.
     const pm = camera.projectionMatrix.elements;
     if (pm[11] === -1) {
-      const dist = new three.Vector3().setFromMatrixPosition(camera.matrixWorld).length();
+      // Depth along the view direction, not the straight-line distance: away from the screen's center the two differ
+      // by more than this slab is deep (27 m at 8 km and 5 degrees), which put him outside it and clipped him away.
+      const dist = -new three.Vector3().setFromMatrixPosition(camera.matrixWorldInverse).z;
       const near = Math.max(0.1, dist - SCALE * 4);
       const far = dist + SCALE * 4;
       pm[10] = -(far + near) / (far - near);

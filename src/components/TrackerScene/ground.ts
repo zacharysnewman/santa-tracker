@@ -9,7 +9,7 @@ const MAX_PLAUSIBLE_M = 9000;
 /**
  * Tracks the ground elevation under a moving point. Asks the scene's elevation service (not the view's sampler, which
  * returns coarse tiles or "no data" while terrain streams in) at most every {@link QUERY_GAP_MS}, and keeps the last
- * good answer. `at(lon, lat, now)` returns it, or `undefined` until the first answer arrives.
+ * good answer; flat ground, with no elevation layer, is at 0. `at(lon, lat, now)` returns it, or `undefined` until the first answer arrives.
  */
 export const createGroundTracker = (view: __esri.SceneView) => {
   let ground: number | undefined;
@@ -17,6 +17,9 @@ export const createGroundTracker = (view: __esri.SceneView) => {
   let pending = false;
   return {
     at(lon: number, lat: number, now: number): number | undefined {
+      // Flat ground (no ArcGIS key, or the Flat basemap) has no elevation layer, and queryElevation rejects instead of
+      // answering 0, which left Santa without a height and never drawn.
+      if (view.map?.ground && view.map.ground.layers.length === 0) return (ground = 0);
       if (!pending && now - askedAt > QUERY_GAP_MS) {
         askedAt = now;
         pending = true;
